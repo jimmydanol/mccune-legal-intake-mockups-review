@@ -26,7 +26,8 @@
     customExpenses:[],
     nextExpenseId:0,
     answers:{},
-    uploads:new Set()
+    uploads:new Set(),
+    expandedUploads:new Set()
   };
 
   const crmPageSize=3;
@@ -337,13 +338,19 @@
     return docs;
   }
 
+  function renderDocChip(doc){
+    if(!state.uploads.has(doc.key))return `<button type="button" class="doc-chip ${doc.optional?"optional":""}" data-demo-upload="${doc.key}"><span>⇧ &nbsp; ${esc(doc.name)}<small>${esc(doc.status)}</small></span></button>`;
+    const expanded=state.expandedUploads.has(doc.key);
+    return `<div class="doc-chip has-file"><div>⇧ &nbsp; ${esc(doc.name)}</div><div class="demo-file-box"><button type="button" class="demo-file-summary" data-toggle-files="${doc.key}" aria-expanded="${expanded}"><b>1</b><span>file uploaded</span><span>${expanded?"Hide":"View"}</span></button>${expanded?`<div class="demo-file-row"><span>synthetic-${esc(doc.key)}.pdf</span><button type="button" data-demo-upload="${doc.key}">Remove</button></div>`:""}</div></div>`;
+  }
+
   function renderDocSidebar(){
     const docs=state.step===2?assetDocuments():stepDocs[state.step];
     const completed=docs.filter(doc=>state.uploads.has(doc.key)).length;
     const percent=docs.length?Math.round(completed/docs.length*100):0;
     return `<aside class="doc-sidebar">
       <div class="secure-box">♙ &nbsp; Secure upload<span>ENCRYPTED &amp; VERIFIED</span></div>
-      ${docs.length?`<h3>Upload documents <span style="float:right;color:#79917f;font-size:10px">${completed} / ${docs.length}</span></h3><p>${state.step===7?"Everything still needed is listed on this page. Upload here or use the buttons on each row.":"Upload the documents for this section here."}</p><div class="doc-progress"><span style="width:${percent}%"></span></div>${docs.map(doc=>`<button type="button" class="doc-chip ${state.uploads.has(doc.key)?"done":""} ${doc.optional?"optional":""}" data-demo-upload="${doc.key}"><span>⇧ &nbsp; ${esc(doc.name)}<small>${state.uploads.has(doc.key)?"Uploaded in demo":esc(doc.status)}</small></span><b>${state.uploads.has(doc.key)?"✓":""}</b></button>`).join("")}`:`<p style="margin-top:44px;text-align:center">No documents needed for this step yet.</p>`}
+      ${docs.length?`<h3>Upload documents <span style="float:right;color:#79917f;font-size:10px">${completed} / ${docs.length}</span></h3><p>${state.step===7?"Everything still needed is listed on this page. Upload here or use the buttons on each row.":"Upload the documents for this section here."}</p><div class="doc-progress"><span style="width:${percent}%"></span></div>${docs.map(renderDocChip).join("")}`:`<p style="margin-top:44px;text-align:center">No documents needed for this step yet.</p>`}
     </aside>`;
   }
 
@@ -608,10 +615,13 @@
     const yn=event.target.closest("[data-yn]");
     if(yn){const [key,value]=yn.dataset.yn.split(":");state.answers[key]=value;render();return;}
 
+    const filesToggle=event.target.closest("[data-toggle-files]");
+    if(filesToggle){const key=filesToggle.dataset.toggleFiles;if(state.expandedUploads.has(key))state.expandedUploads.delete(key);else state.expandedUploads.add(key);render();return;}
+
     const upload=event.target.closest("[data-demo-upload]");
     if(upload){
       const key=upload.dataset.demoUpload;
-      if(state.uploads.has(key))state.uploads.delete(key);else state.uploads.add(key);
+      if(state.uploads.has(key)){state.uploads.delete(key);state.expandedUploads.delete(key);}else state.uploads.add(key);
       render();showToast(state.uploads.has(key)?"Demo document marked uploaded.":"Demo upload removed.");return;
     }
 
