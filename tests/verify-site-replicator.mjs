@@ -12,8 +12,8 @@ assert.match(index, /label:"SITE REPLICATOR"/);
 assert.match(index, /function SiteReplicatorPage\(\)/);
 assert.match(index, /function ApptomateWorkingReplicaPage\(\)/);
 assert.match(index, /page==="site-replicator"/);
-assert.match(index, /src="\.\/apptomate-replica\/\?v=20261029-upload-card"/);
-assert.match(data, /reviewDate:"October 29, 2026"/);
+assert.match(index, /src="\.\/apptomate-replica\/\?v=20261102-spouse-income"/);
+assert.match(data, /reviewDate:"November 2, 2026"/);
 assert.doesNotMatch(data, /branch:|commit:|dev_v2/);
 assert.match(data, /state:"verified"/);
 assert.match(data, /state:"review"/);
@@ -57,3 +57,7 @@ assert.match(replicaJs, /data-toggle-files/);
 assert.match(replicaJs, /file uploaded/);
 assert.match(replicaJs, /synthetic-.*pdf/);
 assert.match(replicaCss, /\.doc-chip\.has-file/);
+
+assert.match(replicaJs, /function canLeaveIncome\(\)/);
+assert.match(replicaJs, /Please select Yes or No/);
+assert.match(replicaJs, /state.maritalStatus!=="Married"/);

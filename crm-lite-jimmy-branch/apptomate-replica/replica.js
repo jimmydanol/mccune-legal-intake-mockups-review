@@ -22,6 +22,8 @@
     contactTab:"new",
     joint:false,
     step:0,
+    maritalStatus:"",
+    spouseIncomeAttempted:false,
     attorneyNote:"",
     customExpenses:[],
     nextExpenseId:0,
@@ -420,13 +422,47 @@
       </div>
       ${yesNoQuestion("filed","Have you filed for bankruptcy before?")}
       ${yesNoQuestion("dependents","Do you have dependents?")}
-      <div class="question"><div class="question-label">Marital status <span class="required">*</span></div><select class="select-input" style="max-width:320px"><option>Select marital status</option><option>Single</option><option>Married</option><option>Divorced</option><option>Separated</option></select></div>
+      <div class="question"><label for="marital-status" class="question-label">Marital status <span class="required">*</span></label><select id="marital-status" class="select-input" style="max-width:320px"><option value="">Select marital status</option>${["Single","Married","Separated","Divorced","Widowed"].map(status=>`<option ${state.maritalStatus===status?"selected":""}>${status}</option>`).join("")}</select></div>
       ${formActions()}`;
   }
 
   function yesNoQuestion(key,label,note=""){
     const answer=state.answers[key];
     return `<div class="question"><div class="question-label">${esc(label)} <span class="required">*</span>${note?` <small>${esc(note)}</small>`:""}</div><div class="yesno"><button type="button" data-yn="${key}:yes" class="${answer==="yes"?"active":""}">Yes</button><button type="button" data-yn="${key}:no" class="${answer==="no"?"active":""}">No</button></div></div>`;
+  }
+
+  const spouseIncomeQuestions=[
+    ["spouse-job","Is your spouse employed?"],
+    ["spouse-income","Is there any other source of monthly income from your spouse?"]
+  ];
+
+  function renderSpouseIncome(){
+    if(state.maritalStatus!=="Married")return "";
+    return `<section aria-label="Spouse income"><div class="section-title">Spouse income</div><p>Include your spouse’s income even if your spouse is not filing with you.</p>${spouseIncomeQuestions.map(([key,label])=>{
+      const prompt=state.spouseIncomeAttempted&&!state.answers[key]?`<p class="spouse-income-error" role="alert">Please select Yes or No.</p>`:"";
+      return `<div role="group" aria-label="${esc(label)}">${yesNoQuestion(key,label)}${prompt}</div>`;
+    }).join("")}<small>This preview covers the two questions. Detailed employment and other-income entries are outside this preview.</small></section>`;
+  }
+
+  function canLeaveIncome(){
+    if(state.step!==1||state.maritalStatus!=="Married")return true;
+    if(spouseIncomeQuestions.every(([key])=>state.answers[key]))return true;
+    state.spouseIncomeAttempted=true;
+    render();
+    document.querySelector(".spouse-income-error")?.scrollIntoView({block:"center"});
+    return false;
+  }
+
+  function moveToStep(next){
+    if(next!==state.step&&!canLeaveIncome())return;
+    if(state.step===0&&state.maritalStatus!=="Married"){
+      for(const [key] of spouseIncomeQuestions)delete state.answers[key];
+      state.spouseIncomeAttempted=false;
+    }
+    state.step=next;
+    render();
+    window.scrollTo({top:0,left:0,behavior:"auto"});
+    return true;
   }
 
   function renderAssets(){
@@ -499,7 +535,7 @@
       const questions=section.slice(1);
       return `<div class="section-title">${esc(title)}</div>${questions.map((question,questionIndex)=>data.money?`<div class="question"><div class="question-label">${esc(question)}</div><div class="money-input" style="max-width:250px">$<input inputmode="decimal" placeholder="0.00"></div></div>`:yesNoQuestion(`generic-${index}-${sectionIndex}-${questionIndex}`,question)).join("")}`;
     }).join("");
-    return `${pageHeading(data.title,data.description)}${guide(data.title,`Complete each question in this section. The information and documents you provide help your attorney review your ${data.title.toLowerCase()}.`)}${content}${index===4?renderCustomExpenses():""}${index===5?`<div class="section-title">Anything else for your attorney?</div><p>Optional — but helpful. Is there any additional information about your case or situation, big or small, that you’d like your attorney to know?</p><textarea id="attorney-note" class="text-area" maxlength="5000" placeholder="Share anything you think would help your attorney understand your situation.">${esc(state.attorneyNote)}</textarea>`:""}${formActions()}`;
+    return `${pageHeading(data.title,data.description)}${guide(data.title,`Complete each question in this section. The information and documents you provide help your attorney review your ${data.title.toLowerCase()}.`)}${content}${index===1?renderSpouseIncome():""}${index===4?renderCustomExpenses():""}${index===5?`<div class="section-title">Anything else for your attorney?</div><p>Optional — but helpful. Is there any additional information about your case or situation, big or small, that you’d like your attorney to know?</p><textarea id="attorney-note" class="text-area" maxlength="5000" placeholder="Share anything you think would help your attorney understand your situation.">${esc(state.attorneyNote)}</textarea>`:""}${formActions()}`;
   }
 
   function expenseError(row){
@@ -541,7 +577,7 @@
     return `${pageHeading("Documents","Almost done. Your list below only shows what applies to you, based on your answers. Upload what you have — anything marked required is needed before submission.")}
       ${guide("You’re almost done","This checklist was built from your answers. Anything still open can be uploaded here, and most non-blocking items can be resolved by explaining why you do not have them.")}
       <div class="doc-check-card"><h3>Required documents <span style="float:right;font-weight:400;color:#7c847e">${completed} of ${requiredDocuments.length} resolved</span></h3><div class="doc-progress"><span style="width:${Math.round(completed/requiredDocuments.length*100)}%"></span></div><p>Optional items do not count toward this bar — they never hold you up.</p></div>
-      <div class="info-callout">✓ Based on your answers, we’re not asking for home paperwork, vehicle paperwork, spouse documents, court paperwork, support documents, or student-loan paperwork.</div>
+      <div class="info-callout">${state.maritalStatus==="Married"?"Sample checklist. Spouse-specific document requirements are outside this preview.":"✓ Based on your answers, we’re not asking for home paperwork, vehicle paperwork, spouse documents, court paperwork, support documents, or student-loan paperwork."}</div>
       <div class="doc-check-card"><h3>Required to submit</h3><p>MUST UPLOAD — we can’t move forward without these.</p>${requiredDocuments.filter(doc=>doc.strict).map(renderDocumentRow).join("")}</div>
       <div class="doc-check-card"><h3>Upload these — or tell us why you can’t</h3><p>Have it? Upload it. Don’t have it? Tell us why.</p>${requiredDocuments.filter(doc=>!doc.strict).map(renderDocumentRow).join("")}</div>
       <div class="form-actions"><span class="auto-save">✓ Saved automatically</span><button type="button" class="secondary-btn" data-save-exit>Save &amp; exit</button><button type="button" class="primary-btn" data-submit-intake ${strictOpen?"disabled":""}>Submit my intake&nbsp; →</button></div>
@@ -610,7 +646,7 @@
     }
 
     const stepButton=event.target.closest("[data-step]");
-    if(stepButton){state.step=Number(stepButton.dataset.step);render();window.scrollTo({top:0,left:0,behavior:"auto"});return;}
+    if(stepButton){moveToStep(Number(stepButton.dataset.step));return;}
 
     const yn=event.target.closest("[data-yn]");
     if(yn){const [key,value]=yn.dataset.yn.split(":");state.answers[key]=value;render();return;}
@@ -628,7 +664,10 @@
     const missing=event.target.closest("[data-missing-doc]");
     if(missing){state.uploads.add(missing.dataset.missingDoc);render();showToast("Marked unavailable for attorney follow-up.");return;}
 
-    if(event.target.closest("[data-continue]")){state.step=Math.min(state.step+1,steps.length-1);render();window.scrollTo({top:0,left:0,behavior:"auto"});showToast("Step saved in the synthetic replica.");return;}
+    if(event.target.closest("[data-continue]")){
+      if(moveToStep(Math.min(state.step+1,steps.length-1)))showToast("Step saved in the synthetic replica.");
+      return;
+    }
     if(event.target.closest("[data-save-exit]")){showToast("Synthetic progress saved for this open page.");return;}
     if(event.target.closest("[data-submit-intake]")){showToast("Synthetic intake submitted for review. Nothing was transmitted.");return;}
     if(event.target.closest("[data-preview-crm]")){state.view="crm";render();showToast("Opened the synthetic CRM workspace.");return;}
@@ -639,6 +678,7 @@
   document.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&event.target.matches("tr[data-open-lead]")){event.preventDefault();event.target.click();}});
 
   document.addEventListener("change",event=>{
+    if(event.target.id==="marital-status"){state.maritalStatus=event.target.value;return;}
     if(event.target.id==="joint-case"){state.joint=event.target.checked;render();return;}
     if(event.target.id==="lead-stage"){state.leadStage=event.target.value;state.leadPage=0;render();}
   });
