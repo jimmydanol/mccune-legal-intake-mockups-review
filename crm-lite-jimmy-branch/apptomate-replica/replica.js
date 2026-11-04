@@ -341,9 +341,10 @@
   }
 
   function renderDocChip(doc){
-    if(!state.uploads.has(doc.key))return `<button type="button" class="doc-chip ${doc.optional?"optional":""}" data-demo-upload="${doc.key}"><span>⇧ &nbsp; ${esc(doc.name)}<small>${esc(doc.status)}</small></span></button>`;
+    const icon='<span class="doc-chip-icon" aria-hidden="true">⇧</span>';
+    if(!state.uploads.has(doc.key))return `<button type="button" class="doc-chip ${doc.optional?"optional":""}" data-demo-upload="${doc.key}"><span class="doc-chip-heading">${icon}<span>${esc(doc.name)}<small>${esc(doc.status)}</small></span></span></button>`;
     const expanded=state.expandedUploads.has(doc.key);
-    return `<div class="doc-chip has-file"><div>⇧ &nbsp; ${esc(doc.name)}</div><div class="demo-file-box"><button type="button" class="demo-file-summary" data-toggle-files="${doc.key}" aria-expanded="${expanded}"><b>1</b><span>file uploaded</span><span>${expanded?"Hide":"View"}</span></button>${expanded?`<div class="demo-file-row"><span>synthetic-${esc(doc.key)}.pdf</span><button type="button" data-demo-upload="${doc.key}">Remove</button></div>`:""}</div></div>`;
+    return `<div class="doc-chip has-file"><div class="doc-chip-heading">${icon}<span>${esc(doc.name)}</span></div><div class="demo-file-box"><button type="button" class="demo-file-summary" data-toggle-files="${doc.key}" aria-expanded="${expanded}"><b>1</b><span>file uploaded</span><span>${expanded?"Hide":"View"}</span></button>${expanded?`<div class="demo-file-row"><span>synthetic-${esc(doc.key)}.pdf</span><button type="button" data-demo-upload="${doc.key}">Remove</button></div>`:""}</div></div>`;
   }
 
   function renderDocSidebar(){
