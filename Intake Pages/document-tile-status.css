@@ -1,0 +1,16 @@
+/* The upload handler marks a tile done only after the upload step. */
+.docbar .dbtn:not(.done) {
+  background: #ffdf70;
+  border-color: #ad8015;
+  color: #3d300b;
+}
+.docbar .dbtn:not(.done) :is(.nm2, .stt, .ic, .na-inpill, .na-link, .na-undo, .doc-undo) {
+  color: #3d300b;
+}
+.docbar .dbtn:not(.done) :is(.na-inpill, .na-link, .doc-undo) {
+  border-color: #806416;
+}
+.docbar .dbtn.done {
+  background: #37754b;
+  border-color: #285e3a;
+}
